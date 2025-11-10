@@ -1,0 +1,16 @@
+{
+  "compatibility_date": "2025-10-08",
+  "main": "src/index.ts",
+  "name": "solar-panel",
+  "upload_source_maps": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_id": "2f655976-e535-4728-a080-2a6cda34256a",
+      "database_name": "solar-panel-db"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}
