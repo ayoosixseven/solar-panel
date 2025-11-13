@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solar Panel Monitor - WebSocket Client</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .connection-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .status.connected {
+            background: #4caf50;
+            color: white;
+        }
+
+        .status.disconnected {
+            background: #f44336;
+            color: white;
+        }
+
+        .status.connecting {
+            background: #ff9800;
+            color: white;
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .data-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s;
+        }
+
+        .data-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .data-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .data-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .data-unit {
+            font-size: 0.9rem;
+            color: #999;
+        }
+
+        .data-card.excellent .data-value {
+            color: #4caf50;
+        }
+
+        .data-card.good .data-value {
+            color: #2196f3;
+        }
+
+        .data-card.fair .data-value {
+            color: #ff9800;
+        }
+
+        .data-card.poor .data-value {
+            color: #ff5722;
+        }
+
+        .data-card.critical .data-value {
+            color: #f44336;
+        }
+
+        .messages-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .messages-panel h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            background: #f9f9f9;
+        }
+
+        .message {
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            word-wrap: break-word;
+        }
+
+        .message.sent {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+        }
+
+        .message.received {
+            background: #f1f8e9;
+            border-left: 4px solid #4caf50;
+        }
+
+        .message.error {
+            background: #ffebee;
+            border-left: 4px solid #f44336;
+        }
+
+        .message-time {
+            font-size: 0.75rem;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .classification-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 10px;
+        }
+
+        .classification-badge.excellent {
+            background: linear-gradient(135deg, #4caf50, #66bb6a);
+            color: white;
+        }
+
+        .classification-badge.good {
+            background: linear-gradient(135deg, #2196f3, #42a5f5);
+            color: white;
+        }
+
+        .classification-badge.fair {
+            background: linear-gradient(135deg, #ff9800, #ffa726);
+            color: white;
+        }
+
+        .classification-badge.poor {
+            background: linear-gradient(135deg, #ff5722, #ff7043);
+            color: white;
+        }
+
+        .classification-badge.critical {
+            background: linear-gradient(135deg, #f44336, #ef5350);
+            color: white;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌞 Solar Panel Monitor - WebSocket Client</h1>
+
+        <div class="connection-panel">
+            <div class="input-group">
+                <input type="text" id="wsUrl" placeholder="WebSocket URL" value="ws://localhost:8787/ws">
+                <button id="connectBtn" onclick="toggleConnection()">Connect</button>
+            </div>
+            <div>
+                Status: <span class="status disconnected" id="status">Disconnected</span>
+            </div>
+        </div>
+
+        <div class="data-grid">
+            <div class="data-card" id="voltageCard">
+                <div class="data-label">⚡ Voltage</div>
+                <div class="data-value" id="voltage">--</div>
+                <div class="data-unit">Volts (V)</div>
+            </div>
+
+            <div class="data-card" id="currentCard">
+                <div class="data-label">🔋 Current</div>
+                <div class="data-value" id="current">--</div>
+                <div class="data-unit">Ampere (A)</div>
+            </div>
+
+            <div class="data-card" id="powerCard">
+                <div class="data-label">💡 Power</div>
+                <div class="data-value" id="power">--</div>
+                <div class="data-unit">Watts (W)</div>
+            </div>
+
+            <div class="data-card" id="lightCard">
+                <div class="data-label">☀️ Light Intensity</div>
+                <div class="data-value" id="light">--</div>
+                <div class="data-unit">Lux</div>
+            </div>
+
+            <div class="data-card" id="tempCard">
+                <div class="data-label">🌡️ Temperature</div>
+                <div class="data-value" id="temperature">--</div>
+                <div class="data-unit">Celsius (°C)</div>
+            </div>
+
+            <div class="data-card" id="classificationCard">
+                <div class="data-label">📊 Performance</div>
+                <div class="classification-badge good" id="classification">GOOD</div>
+            </div>
+        </div>
+
+        <div class="messages-panel">
+            <h3>📡 WebSocket Messages</h3>
+            <div class="messages" id="messages"></div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let isConnected = false;
+
+        function toggleConnection() {
+            if (isConnected) {
+                disconnect();
+            } else {
+                connect();
+            }
+        }
+
+        function connect() {
+            const url = document.getElementById('wsUrl').value;
+            updateStatus('connecting');
+            addMessage('Connecting to ' + url, 'sent');
+
+            try {
+                ws = new WebSocket(url);
+
+                ws.onopen = () => {
+                    isConnected = true;
+                    updateStatus('connected');
+                    addMessage('✅ Connected to server', 'received');
+                    document.getElementById('connectBtn').textContent = 'Disconnect';
+                };
+
+                ws.onmessage = (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        addMessage('📥 Received: ' + JSON.stringify(data, null, 2), 'received');
+                        handleMessage(data);
+                    } catch (error) {
+                        addMessage('❌ Error parsing message: ' + error.message, 'error');
+                    }
+                };
+
+                ws.onerror = (error) => {
+                    addMessage('❌ WebSocket error: ' + error, 'error');
+                };
+
+                ws.onclose = () => {
+                    isConnected = false;
+                    updateStatus('disconnected');
+                    addMessage('🔌 Disconnected from server', 'error');
+                    document.getElementById('connectBtn').textContent = 'Connect';
+                };
+            } catch (error) {
+                addMessage('❌ Connection failed: ' + error.message, 'error');
+                updateStatus('disconnected');
+            }
+        }
+
+        function disconnect() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+        }
+
+        function handleMessage(data) {
+            if (data.type === 'sensorData') {
+                updateSensorData(data.data);
+            } else if (data.type === 'connected') {
+                // Welcome message
+            } else if (data.type === 'pong') {
+                // Ping response
+            }
+        }
+
+        function updateSensorData(data) {
+            // Update values
+            document.getElementById('voltage').textContent = parseFloat(data.voltage).toFixed(2);
+            document.getElementById('current').textContent = parseFloat(data.current).toFixed(2);
+            document.getElementById('power').textContent = data.power || '--';
+            document.getElementById('light').textContent = data.lightIntensity || '--';
+            document.getElementById('temperature').textContent = parseFloat(data.temperature).toFixed(1);
+
+            // Update classification
+            const classification = data.classification || 'good';
+            const classificationElement = document.getElementById('classification');
+            classificationElement.textContent = classification.toUpperCase();
+            classificationElement.className = 'classification-badge ' + classification;
+
+            // Update card colors
+            const cards = ['voltageCard', 'currentCard', 'powerCard', 'lightCard', 'tempCard'];
+            cards.forEach(cardId => {
+                const card = document.getElementById(cardId);
+                card.className = 'data-card ' + classification;
+            });
+
+            // Pulse effect
+            const values = document.querySelectorAll('.data-value');
+            values.forEach(value => {
+                value.classList.add('pulse');
+                setTimeout(() => value.classList.remove('pulse'), 1000);
+            });
+        }
+
+        function updateStatus(status) {
+            const statusElement = document.getElementById('status');
+            statusElement.className = 'status ' + status;
+            statusElement.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+        }
+
+        function addMessage(text, type) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ' + type;
+
+            const time = new Date().toLocaleTimeString();
+            messageDiv.innerHTML = text + '<div class="message-time">' + time + '</div>';
+
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+            // Keep only last 50 messages
+            while (messagesDiv.children.length > 50) {
+                messagesDiv.removeChild(messagesDiv.firstChild);
+            }
+        }
+
+        // Send ping every 30 seconds to keep connection alive
+        setInterval(() => {
+            if (isConnected && ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'ping' }));
+                addMessage('📤 Sent: ping', 'sent');
+            }
+        }, 30000);
+    </script>
+</body>
+</html>

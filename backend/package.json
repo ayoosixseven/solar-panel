@@ -1,0 +1,30 @@
+{
+  "name": "solar-panel-monitor-backend",
+  "version": "1.0.0",
+  "description": "Cloudflare Workers backend for Solar Panel Monitoring",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail",
+    "kv:namespace:create": "wrangler kv:namespace create SENSOR_DATA",
+    "kv:namespace:create:preview": "wrangler kv:namespace create SENSOR_DATA --preview",
+    "test": "./scripts/test.sh http://localhost:8787",
+    "simulator": "node src/arduino-simulator.js"
+  },
+  "keywords": [
+    "cloudflare",
+    "workers",
+    "solar",
+    "monitoring",
+    "websocket"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "wrangler": "^3.22.0"
+  },
+  "dependencies": {
+    "itty-router": "^4.0.0"
+  }
+}

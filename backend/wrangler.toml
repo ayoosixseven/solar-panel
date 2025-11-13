@@ -1,0 +1,26 @@
+name = "solar-panel-monitor"
+main = "src/index.js"
+compatibility_date = "2024-01-01"
+
+# Workers KV Namespace Bindings
+kv_namespaces = [
+  { binding = "SENSOR_DATA", id = "your_kv_namespace_id", preview_id = "your_preview_kv_namespace_id" }
+]
+
+# Durable Objects for WebSocket support
+[durable_objects]
+bindings = [
+  { name = "WEBSOCKET_SERVER", class_name = "WebSocketServer" }
+]
+
+# Migration for Durable Objects
+[[migrations]]
+tag = "v1"
+new_classes = ["WebSocketServer"]
+
+# CORS settings
+[env.production]
+vars = { ENVIRONMENT = "production" }
+
+[env.development]
+vars = { ENVIRONMENT = "development" }
